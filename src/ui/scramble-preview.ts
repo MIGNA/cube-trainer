@@ -22,7 +22,14 @@ const FACE = 3 * CELL + GAP;
 
 /** Patron SVG de l'état obtenu en appliquant le mélange à un cube résolu. */
 export function scramblePreview(scramble: string): SVGSVGElement {
-  const state = applyAlg(SOLVED, scramble);
+  return faceletsPreview(applyAlg(SOLVED, scramble));
+}
+
+/**
+ * Patron SVG d'un état (54 facelets, lettres = couleurs du repère cube). Pour le voir jaune
+ * en haut, passer `toPlayerView(état)`.
+ */
+export function faceletsPreview(state: string): SVGSVGElement {
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${4 * FACE - GAP} ${3 * FACE - GAP}`);
   svg.setAttribute("class", "scramble-preview");

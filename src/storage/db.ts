@@ -2,6 +2,7 @@
 // et un nouveau bloc `if (oldVersion < N)` dans upgrade() (jamais modifier les anciens blocs).
 
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { CrossAttempt } from "../training/cross-drill";
 
 export type Penalty = "none" | "+2" | "DNF";
 
@@ -30,8 +31,10 @@ export interface TrainingSession {
   id?: number;
   /** Date de fin de la séance (ms depuis epoch). */
   date: number;
-  kind: "warmup" | "pll-run";
+  kind: "warmup" | "pll-run" | "cross";
   items: TrainingItem[];
+  /** Exercice « Croix » : chaque croix faite. */
+  crosses?: CrossAttempt[];
   /** « Toutes mes PLL » : chaque PLL faite, dans l'ordre (absent dans les séances plus anciennes). */
   passes?: TrainingPass[];
 }

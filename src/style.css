@@ -504,6 +504,21 @@ body.sheet-open { overflow: hidden; }
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.5);
   animation: sheet-up 0.25s ease-out;
 }
+/* Proposition de connecter le cube : panneau avant un exercice, bandeau sur le chrono. */
+.connect-prompt {
+  position: fixed; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); z-index: 41;
+  max-width: 420px; margin: 0 auto; padding: 16px; border-radius: 14px;
+  background: var(--card); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+.connect-prompt p { margin: 6px 0; }
+.connect-prompt .row { margin-top: 12px; }
+.connect-banner {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 6px 6px 6px 12px;
+  border: 1px solid var(--accent); border-radius: 10px; font-size: 0.85rem;
+}
+.connect-banner > span { flex: 1; }
+.connect-banner .link { flex: none; }
+.connect-banner-close { flex: none; width: 28px; height: 28px; padding: 0; background: none; color: var(--muted); font-size: 1.1rem; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; border-bottom: 1px solid var(--border); }
 .sheet-head h1 { margin: 0; font-size: 1.25rem; }
 .sheet-close { flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 1rem; }
@@ -584,11 +599,56 @@ button.pll-run-tile { flex: none; cursor: pointer; }
 .pll-run-badge .ok { background: var(--ok); }
 .pll-run-badge .ko { background: var(--err); color: #fff; }
 .row.segmented { display: flex; gap: 8px; }
+/* Page Entraînement compacte : une ligne pour la tenue, cartes d'exercice resserrées. */
+.holding-card { padding-top: 10px; padding-bottom: 10px; }
+.holding-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.holding-line .link { margin-left: auto; }
+.exercise-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.exercise-head h2 { margin: 0; }
+.info-btn {
+  flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  background: #2a323d; color: var(--muted); font: italic 700 0.85rem Georgia, serif;
+}
+.exercise-summary { margin: 6px 0 10px; }
+.exercise-details { margin: -4px 0 10px; }
+.exercise-details p { margin: 4px 0; }
+.exercise-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.exercise-controls .segmented { flex: 1 1 auto; }
 .pll-detail { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 4px 0 0; }
 .pll-detail dt { color: var(--muted); }
 .pll-detail dd { margin: 0; overflow-wrap: anywhere; }
 .pll-detail code { color: var(--text); }
 .pll-detail-block { margin: 10px 0; font-size: 0.85rem; }
+/* Exercice Croix. */
+.warmup-clock.late { color: var(--warn, #f5a524); }
+.cross-result { margin: 8px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.cross-result .big-time { margin: 0; }
+.cross-solutions p { margin: 4px 0; }
+.cross-solutions code { overflow-wrap: anywhere; }
+/* Évaluation d'une croix : Parfait / Bien / Moyen / Perfectible. */
+.grade { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.grade-perfect { background: color-mix(in srgb, var(--ok, #3ccf7a) 25%, transparent); color: var(--ok, #3ccf7a); }
+.grade-good { background: color-mix(in srgb, #8fd14f 22%, transparent); color: #8fd14f; }
+.grade-average { background: color-mix(in srgb, var(--warn, #f5a524) 22%, transparent); color: var(--warn, #f5a524); }
+.grade-poor { background: color-mix(in srgb, var(--err) 22%, transparent); color: var(--err); }
+.grade-big { font-size: 1.1rem; padding: 4px 14px; }
+.cross-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cross-extra { margin: 4px 0; font-weight: 600; }
+.cross-flip { font-weight: 700; color: var(--accent); }
+.cross-praise { font-weight: 600; }
+.cross-tip { color: var(--muted); font-size: 0.9rem; }
+.grade-line { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cross-curve { width: 100%; max-width: 420px; height: auto; display: block; margin: 8px 0; }
+.cross-curve-line { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.cross-curve-dot { stroke: var(--card, #1b2027); stroke-width: 1.5; }
+.cross-curve-dot.grade-perfect { fill: var(--ok, #3ccf7a); }
+.cross-curve-dot.grade-good { fill: #8fd14f; }
+.cross-curve-dot.grade-average { fill: var(--warn, #f5a524); }
+.cross-curve-dot.grade-poor { fill: var(--err); }
+.cross-replay { margin-top: 8px; }
+.cross-replay-player twisty-player { width: 100%; max-width: 320px; height: 260px; }
+.cross-replay-alg { text-align: center; font-size: 1.25rem; line-height: 1.8; }
+.cross-replay-note { text-align: center; margin: 4px 0; }
 /* Proposition d'enregistrer une formule faite plusieurs fois. */
 .pll-run-proposal { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; font-size: 0.9rem; }
 .pll-run-proposal p { margin: 0 0 6px; }

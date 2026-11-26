@@ -52,6 +52,7 @@ export function passesFromSolve(solve: Solve, analysis: SolveAnalysis): AlgPass[
 
 /** Passages d'une séance d'entraînement (PLL seulement : les triggers ne sont pas des cas). */
 export function passesFromSession(session: TrainingSession): AlgPass[] {
+  if (session.kind === "cross") return [];
   if (session.kind === "pll-run") {
     // Séances enregistrées avant le détail par passage : rien d'exploitable.
     return (session.passes ?? []).map((p) => ({

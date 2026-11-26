@@ -14,6 +14,8 @@ function rateCell(s: PllStat): HTMLElement {
   return h("td", { class: `rate rate-${tone}` }, `${Math.round(rate * 100)} %`);
 }
 import { sec } from "./solve-summary";
+import { crossStats } from "../training/cross-drill";
+import { crossTable } from "./cross-drill";
 
 const DATE = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const SHOWN = 15;
@@ -21,6 +23,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
 const tps = (moves: number, ms: number) => (ms > 0 ? (moves / (ms / 1000)).toFixed(1) : "—");
 
 function summaryOf(s: TrainingSession): string {
+  if (s.kind === "cross") {
+    const st = crossStats(s.crosses ?? []);
+    return `Croix · ${st?.count ?? 0} croix${st ? ` · ${sec(st.avgTimeMs).replace(".", ",")} s en moyenne` : ""}`;
+  }
   if (s.kind === "warmup") {
     const done = s.items.filter((i) => !i.skipped);
     const bad = done.filter((i) => i.moves !== undefined && i.moves > i.expectedMoves).length;
@@ -32,6 +38,7 @@ function summaryOf(s: TrainingSession): string {
 }
 
 function detailOf(s: TrainingSession): HTMLElement {
+  if (s.kind === "cross") return crossTable(s.crosses ?? []);
   if (s.kind === "warmup") {
     return h(
       "table",

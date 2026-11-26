@@ -18,6 +18,7 @@ import { analyzeSolve } from "../../cube/cfop";
 import { h } from "../dom";
 import { solveSummary } from "../solve-summary";
 import { keepScreenOn } from "../wake-lock";
+import { connectBanner } from "../connect-prompt";
 
 function vibrate(ms: number): void {
   navigator.vibrate?.(ms);
@@ -78,7 +79,10 @@ export const timerView: View = {
 
     const zone = h("div", { class: "timer-zone" }, display, hint, cancelBtn);
 
+    // Cube pas connecté : bandeau pour le connecter (une fois par ouverture de l'appli).
+    const banner = connectBanner();
     container.append(
+      ...(banner ? [banner.el] : []),
       h("div", { class: "scramble-box" }, modeBadge, scrambleEl, correctionsEl, previewEl, newScrambleBtn),
       zone,
       h(
@@ -374,6 +378,7 @@ export const timerView: View = {
 
     return () => {
       disposed = true;
+      banner?.dispose();
       cancelAnimationFrame(raf);
       unsubSolves();
       unsubCube();

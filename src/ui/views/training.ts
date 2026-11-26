@@ -31,6 +31,8 @@ import { trainingHistoryCard } from "../training-history";
 import { onHelperSolved } from "../solve-sheet";
 import { COLORS } from "../case-svg";
 import { h } from "../dom";
+import { runCrossDrill } from "../cross-drill";
+import { withCube } from "../connect-prompt";
 
 /** Vitesse en quarts de tour par seconde. */
 const tps = (moves: number, ms: number) => (ms > 0 ? (moves / (ms / 1000)).toFixed(1) : "—");
@@ -50,6 +52,42 @@ function holdingLabel(holding: Holding): HTMLElement {
     `${COLOR_NAMES[holding.up]} en haut, `,
     dot(holding.front),
     `${COLOR_NAMES[holding.front]} devant`,
+  );
+}
+
+/**
+ * Carte d'un exercice, compacte : titre et bouton « ⓘ » (explications repliées), une phrase,
+ * puis les boutons, toujours visibles.
+ */
+function exerciseCard(title: string, summary: string, details: (string | HTMLElement)[], controls: HTMLElement[], after?: HTMLElement): HTMLElement {
+  const more = h(
+    "div",
+    { class: "exercise-details muted small", hidden: true },
+    ...details.map((d) => (typeof d === "string" ? h("p", {}, d) : d)),
+  );
+  const infoBtn = h(
+    "button",
+    {
+      class: "info-btn",
+      title: "Explications",
+      "aria-label": `Explications : ${title}`,
+      "aria-expanded": "false",
+      onclick: () => {
+        more.hidden = !more.hidden;
+        infoBtn.setAttribute("aria-expanded", String(!more.hidden));
+        infoBtn.classList.toggle("selected", !more.hidden);
+      },
+    },
+    "i",
+  );
+  return h(
+    "section",
+    { class: "card exercise" },
+    h("div", { class: "exercise-head" }, h("h2", {}, title), infoBtn),
+    h("p", { class: "exercise-summary" }, summary),
+    more,
+    h("div", { class: "exercise-controls" }, ...controls),
+    ...(after ? [after] : []),
   );
 }
 
@@ -128,20 +166,33 @@ export const trainingView: View = {
       active?.ctl.dispose();
       active = null;
       markBusy(false);
-      const info = h("p", { class: "muted small" }, "…");
-      const start = h("button", { onclick: () => void begin() }, "Commencer l'échauffement");
-      const holdingBox = h("div", { class: "holding" });
-      const showHolding = () =>
-        holdingBox.replaceChildren(
-          h("h2", {}, "Tenue du cube"),
+      const info = h("p", {}, "…");
+      const start = h("button", { onclick: () => withCube(() => void begin()) }, "Commencer");
+      // Tenue du cube : une ligne, les pastilles de couleur dépliées à la demande.
+      const holdingLine = h("span", {});
+      const picker = h("div", { hidden: true });
+      const editHolding = h(
+        "button",
+        {
+          class: "link",
+          onclick: () => {
+            picker.hidden = !picker.hidden;
+            editHolding.textContent = picker.hidden ? "Modifier" : "Fermer";
+          },
+        },
+        "Modifier",
+      );
+      const showHolding = () => {
+        holdingLine.replaceChildren(holdingLabel(holding));
+        picker.replaceChildren(
           h("p", { class: "muted small" }, "Pour le suivi avec le cube connecté : tiens-le toujours ainsi pendant les exercices."),
-          h("p", {}, holdingLabel(holding)),
           holdingPicker(holding, (next) => {
             holding = next;
             void setSetting("warmupHolding", next);
             showHolding();
           }),
         );
+      };
       showHolding();
       void getSetting("warmupHolding").then((saved) => {
         holding = saved;
@@ -155,18 +206,18 @@ export const trainingView: View = {
       } catch {
         /* stockage indisponible : choix par défaut */
       }
-      const runInfo = h("p", { class: "muted small" }, "…");
+      const runInfo = h("p", {}, "…");
+      const runWarn = h("p", { class: "muted small", hidden: true }, "Aucune PLL dans ce choix : marque-les dans l'onglet Algos.");
       const knownBtn = h("button", { class: "secondary" }, "Maîtrisées");
       const allBtn = h("button", { class: "secondary" }, "+ à travailler");
-      const runStart = h("button", { onclick: () => void beginRun() }, "Commencer");
+      const runStart = h("button", { onclick: () => withCube(() => void beginRun()) }, "Commencer");
       const showRunChoice = () => {
         knownBtn.classList.toggle("selected", !withLearning);
         allBtn.classList.toggle("selected", withLearning);
         void pllChoices().then((plls) => {
           const chosen = plls.filter((p) => withLearning || p.status === "known");
-          runInfo.textContent = chosen.length
-            ? `${chosen.length} PLL : ${chosen.map((p) => p.id).join(", ")}`
-            : "Aucune PLL dans ce choix : marque-les dans l'onglet Algos.";
+          runInfo.textContent = chosen.length ? `${chosen.length} PLL : ${chosen.map((p) => p.id).join(", ")}` : "Aucune PLL.";
+          runWarn.hidden = chosen.length > 0;
           runStart.disabled = chosen.length === 0;
         });
       };
@@ -189,41 +240,41 @@ export const trainingView: View = {
 
       container.replaceChildren(
         h("h1", {}, "Entraînement"),
-        h("section", { class: "card" }, holdingBox),
         h(
           "section",
-          { class: "card" },
-          h("h2", {}, "Échauffement"),
-          h(
-            "p",
-            {},
-            "3 triggers, puis 5 PLL tirées au hasard parmi tes PLL maîtrisées (complétées par celles à travailler). Chaque exercice est répété jusqu'à ce que le cube revienne à son point de départ.",
-          ),
-          h(
-            "p",
-            { class: "muted small" },
-            "Cube connecté : les répétitions sont comptées toutes seules, à condition de tenir le cube comme indiqué plus haut (toujours pareil, toute la séance). Sans cube : touche « Démarrer » puis « Terminé » pour chaque exercice.",
-          ),
-          info,
-          start,
+          { class: "card holding-card" },
+          h("div", { class: "holding-line" }, h("span", { class: "muted small" }, "Tenue :"), holdingLine, editHolding),
+          picker,
         ),
-        h(
-          "section",
-          { class: "card" },
-          h("h2", {}, "Toutes mes PLL"),
-          h(
-            "p",
-            {},
-            "Enchaîne toutes tes PLL, dans l'ordre que tu veux, autant de fois que tu veux. La liste de celles pas encore faites reste à l'écran. À la fin, les erreurs par PLL.",
-          ),
-          h(
-            "p",
-            { class: "muted small" },
-            "Cube connecté : chaque PLL est reconnue toute seule, quelle que soit ta façon de tenir le cube ; après une erreur, reviens à l'état d'avant la PLL et recommence. Sans cube : tu coches toi-même.",
-          ),
-          h("div", { class: "row segmented" }, knownBtn, allBtn),
-          runInfo,
-          runStart,
+        exerciseCard(
+          "Échauffement",
+          "3 triggers + 5 PLL au hasard, chacun répété jusqu'au retour au départ.",
+          [
+            "Les PLL sont tirées parmi tes PLL maîtrisées, complétées par celles à travailler.",
+            "Cube connecté : les répétitions sont comptées toutes seules, à condition de tenir le cube comme indiqué en haut (toujours pareil, toute la séance). Sans cube : touche « Démarrer » puis « Terminé » pour chaque exercice.",
+            info,
+          ],
+          [start],
+        ),
+        exerciseCard(
+          "Toutes mes PLL",
+          "Toutes tes PLL, dans l'ordre que tu veux ; à la fin, les erreurs.",
+          [
+            "Autant de fois que tu veux ; la liste de celles pas encore faites reste à l'écran.",
+            "Cube connecté : chaque PLL est reconnue toute seule, quelle que soit ta façon de tenir le cube ; après une erreur, reviens à l'état d'avant la PLL et recommence. Gestes : U4 (4 fois U) = repartir d'ici, D4 = annuler la dernière, R4 = terminer. Sans cube : tu coches toi-même.",
+            runInfo,
+          ],
+          [h("div", { class: "row segmented" }, knownBtn, allBtn), runStart],
+          runWarn,
+        ),
+        exerciseCard(
+          "Croix",
+          "Croix blanche (blanc en bas), comparée à la croix optimale.",
+          [
+            "Un mélange blanc en haut (comme au chrono), puis tu retournes le cube : 15 s d'inspection pour planifier la croix, puis le chrono s'arrête tout seul dès qu'elle est faite. Ensuite : une note, la croix optimale et la 3D pour comparer.",
+            "Cube connecté : chaque mélange part de l'état où tu as laissé le cube, inutile de le résoudre entre deux croix. Sans cube : mélange et solution seulement.",
+          ],
+          [h("button", { onclick: () => withCube(() => launch((root, onEnded) => runCrossDrill(root, home, onEnded))) }, "Commencer")],
         ),
         trainingHistoryCard(),
       );
