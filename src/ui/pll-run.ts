@@ -390,8 +390,9 @@ export function runPllRun(
       { class: "card pll-run" },
       h("h2", {}, "Toutes mes PLL"),
       h(
-        "p",
-        { class: "muted small" },
+        tracker ? "details" : "p",
+        { class: "muted small pll-run-help" },
+        ...(tracker ? [h("summary", {}, "Comment ça marche")] : []),
         tracker
           ? "Enchaîne tes PLL dans l'ordre que tu veux : chacune est cochée dès que sa formule est faite (reconnue par son effet sur le cube : AUF libres, tiens le cube comme tu veux). Erreur ? Reviens à l'état d'avant la PLL et recommence, ou fais U4 (4 fois U) pour repartir d'où tu es. Mauvaise reconnaissance ? D4 (4 fois D) l'annule. Fini ? R4 (4 fois R)."
           : "Sans cube : touche la case de chaque PLL que tu viens de faire.",

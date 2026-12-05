@@ -586,14 +586,18 @@ body.sheet-open { overflow: hidden; }
 .warmup-extra code { color: var(--muted); font-style: italic; }
 .pll-run-count { font-weight: 600; margin: 6px 0 2px; }
 .pll-run-last { min-height: 1.3em; margin: 0 0 8px; }
-.pll-run-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; margin-bottom: 12px; }
-.pll-run-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 10px; font: inherit; }
+/* Tuiles plus petites : au moins 3 colonnes sur téléphone, le schéma suit la largeur. */
+.pll-run-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin-bottom: 12px; }
+.pll-run-tile svg { width: 100%; max-width: 56px; height: auto; }
+.pll-run-help { margin: 0 0 6px; }
+.pll-run-help summary { cursor: pointer; }
+.pll-run-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 3px; background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 10px; font: inherit; }
 button.pll-run-tile { flex: none; cursor: pointer; }
 .pll-run-tile.done { border-color: var(--ok); }
 .pll-run-tile.done svg { opacity: 0.5; }
 .pll-run-tile.just { box-shadow: 0 0 0 2px var(--ok); }
 .pll-run-tile.just svg { opacity: 1; }
-.pll-run-name { display: flex; align-items: center; gap: 4px; }
+.pll-run-name { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 4px; }
 .pll-run-badge { display: inline-flex; gap: 3px; }
 .pll-run-badge span { min-width: 1.2em; padding: 0 4px; border-radius: 8px; font-size: 0.72rem; font-weight: 700; line-height: 1.4; color: #111; }
 .pll-run-badge .ok { background: var(--ok); }
