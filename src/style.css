@@ -586,9 +586,15 @@ body.sheet-open { overflow: hidden; }
 .warmup-extra code { color: var(--muted); font-style: italic; }
 .pll-run-count { font-weight: 600; margin: 6px 0 2px; }
 .pll-run-last { min-height: 1.3em; margin: 0 0 8px; }
-/* Tuiles plus petites : au moins 3 colonnes sur téléphone, le schéma suit la largeur. */
-.pll-run-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin-bottom: 12px; }
-.pll-run-tile svg { width: 100%; max-width: 56px; height: auto; }
+/* 3 colonnes au moins, plus sur grand écran ; le schéma prend toute la largeur de la tuile. */
+.pll-run-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-bottom: 12px; }
+.pll-run-tile svg { width: 100%; max-width: 96px; height: auto; }
+/* Téléphone : marges de la page et de la carte réduites pour laisser la place aux tuiles. */
+@media (max-width: 480px) {
+  #view:has(.pll-run) { padding-left: 6px; padding-right: 6px; }
+  .card.pll-run { padding: 10px 6px; }
+  .pll-run-grid { grid-template-columns: repeat(3, 1fr); }
+}
 .pll-run-help { margin: 0 0 6px; }
 .pll-run-help summary { cursor: pointer; }
 .pll-run-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 3px; background: var(--bg); color: var(--text); border: 2px solid var(--border); border-radius: 10px; font: inherit; }
