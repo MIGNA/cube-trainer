@@ -552,3 +552,23 @@ export function pllStats(done: readonly PllDone[]): PllStat[] {
   }
   return [...by.values()].sort((a, b) => b.withErrors / b.count - a.withErrors / a.count || b.withErrors - a.withErrors || b.count - a.count);
 }
+
+/**
+ * Ordre de la grille « Toutes mes PLL » : d'abord les `recent` dernières PLL faites (la plus
+ * récente en premier, sans doublon), puis les autres de la moins faite à la plus faite ;
+ * à égalité, l'ordre de départ. `done` = ids des PLL faites, de la plus ancienne à la plus récente.
+ */
+export function gridOrder(ids: readonly string[], done: readonly string[], recent = 3): string[] {
+  const known = new Set(ids);
+  const first: string[] = [];
+  for (let i = done.length - 1; i >= 0 && first.length < recent; i--) {
+    const id = done[i];
+    if (known.has(id) && !first.includes(id)) first.push(id);
+  }
+  const count = new Map<string, number>();
+  for (const id of done) count.set(id, (count.get(id) ?? 0) + 1);
+  const rest = ids.filter((id) => !first.includes(id));
+  const rank = new Map(ids.map((id, i) => [id, i]));
+  rest.sort((a, b) => (count.get(a) ?? 0) - (count.get(b) ?? 0) || rank.get(a)! - rank.get(b)!);
+  return [...first, ...rest];
+}

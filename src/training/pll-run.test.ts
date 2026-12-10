@@ -3,7 +3,7 @@ import { SOLVED, applyAlg, applyMove } from "../cube/facelets";
 import { PLL_CASES, checkCaseAlg } from "../cube/cases";
 import { suggestedAlgs } from "../cube/case-algs";
 import { physicalQuarters, switchFrame } from "../cube/setup";
-import { PllRunTracker, groupErrors, markPlayed, pllStats, successRate, type ErrorGroup, type PllDone } from "./pll-run";
+import { PllRunTracker, gridOrder, groupErrors, markPlayed, pllStats, successRate, type ErrorGroup, type PllDone } from "./pll-run";
 import { holdingRotation, type Holding } from "./warmup";
 
 const scrambled = applyAlg(SOLVED, "R U2 F' L D' B2 R' U F2 D L' B U2");
@@ -253,5 +253,18 @@ describe("AUF hésitant", () => {
     play(tracker, scrambled, cube(`U2 U' ${na}`));
     expect(tracker.done[0]).toMatchObject({ id: "Na", extra: 0 });
     expect(tracker.done[0].marks!.filter((m) => m.kind === "auf").map((m) => m.text)).toEqual(["U2", "U'"]);
+  });
+});
+
+describe("gridOrder", () => {
+  const ids = ["Aa", "Ab", "E", "F", "H", "T"];
+  it("garde l'ordre de départ quand rien n'est fait", () => {
+    expect(gridOrder(ids, [])).toEqual(ids);
+  });
+  it("met les 3 dernières en premier, puis les moins faites", () => {
+    expect(gridOrder(ids, ["E", "E", "T", "Aa", "H", "T"])).toEqual(["T", "H", "Aa", "Ab", "F", "E"]);
+  });
+  it("ignore les PLL hors de la liste", () => {
+    expect(gridOrder(["Aa", "Ab"], ["Z", "Ab"])).toEqual(["Ab", "Aa"]);
   });
 });

@@ -10,7 +10,7 @@ import { getSetting, setSetting } from "../storage/settings";
 import { formatTime } from "../timer/format";
 import type { TrainingItem } from "../storage/db";
 import { addTrainingSession } from "../storage/training";
-import { PllRunTracker, groupErrors, pllStats, successRate, type ErrorGroup, type PllDone } from "../training/pll-run";
+import { PllRunTracker, gridOrder, groupErrors, pllStats, successRate, type ErrorGroup, type PllDone } from "../training/pll-run";
 import type { Holding, PllChoice } from "../training/warmup";
 import { caseSvg } from "./case-svg";
 import { h } from "./dom";
@@ -221,6 +221,27 @@ export function runPllRun(
     last.textContent = removed ? `${pllName(removed.id)} annulée.` : "Rien à annuler.";
   }
 
+  /**
+   * Range la grille : les 3 dernières PLL faites sur la première ligne, puis les moins faites.
+   * Les cases glissent de leur ancienne place à la nouvelle (FLIP).
+   */
+  function arrange(doneIds: string[]): void {
+    const ids = gridOrder(order.map((c) => c.id), doneIds);
+    const current = [...grid.children];
+    if (ids.every((id, i) => current[i] === tiles.get(id))) return;
+    const before = new Map([...tiles].map(([id, t]) => [id, t.getBoundingClientRect()]));
+    grid.append(...ids.map((id) => tiles.get(id)!));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const [id, tile] of tiles) {
+      const a = before.get(id)!;
+      const b = tile.getBoundingClientRect();
+      const dx = a.left - b.left;
+      const dy = a.top - b.top;
+      if (!dx && !dy) continue;
+      tile.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 350, easing: "ease-out" });
+    }
+  }
+
   function update(justDone: string | null): void {
     const list = done();
     const counts = new Map<string, number>();
@@ -230,6 +251,7 @@ export function runPllRun(
       if (d.extra > 0) errors.set(d.id, (errors.get(d.id) ?? 0) + 1);
     }
     const remaining = order.filter((c) => !counts.has(c.id));
+    arrange(list.map((d) => d.id));
     for (const [id, tile] of tiles) {
       const n = counts.get(id) ?? 0;
       tile.classList.toggle("done", n > 0);
