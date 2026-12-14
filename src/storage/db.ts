@@ -15,6 +15,8 @@ export interface Solve {
   penalty: Penalty;
   scramble: string;
   source: "manual" | "cube";
+  /** Épreuve ; absent = 3x3 (tous les solves d'avant le Megaminx). */
+  event?: "333" | "minx";
   /** Mouvements enregistrés par le cube connecté, si disponible (servira à l'analyse CFOP). */
   moves?: SolveMove[];
 }

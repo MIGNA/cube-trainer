@@ -146,6 +146,11 @@ button.selected { outline: 2px solid var(--accent); }
 .case-times-list .err-mark { color: var(--err); }
 .scramble-preview-box { display: flex; justify-content: center; margin: 8px 0 2px; }
 .scramble-preview { width: 150px; height: auto; display: block; }
+/* Megaminx : mélange sur 7 lignes, aperçu 3D qu'on peut tourner du doigt. */
+.scramble.minx { white-space: pre-line; font-family: ui-monospace, monospace; font-size: 0.85rem; line-height: 1.5; }
+.megaminx-preview twisty-player { width: 180px; height: 180px; }
+.event-picker { justify-content: center; margin-bottom: 8px; }
+.event-picker button { padding: 6px 14px; }
 .scramble.small { font-size: 0.9rem; color: var(--muted); }
 
 .timer-zone {

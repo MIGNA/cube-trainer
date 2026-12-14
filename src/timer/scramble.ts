@@ -4,23 +4,57 @@
 //   un mélange d'avance gardé en réserve.
 // - randomMoveScramble() : secours si cubing.js échoue (20 mouvements aléatoires).
 
-let next: Promise<string> | null = null;
+import type { PuzzleEvent } from "./events";
 
-async function computeScramble(): Promise<string> {
+const next = new Map<PuzzleEvent, Promise<string>>();
+
+async function computeScramble(event: PuzzleEvent): Promise<string> {
   try {
     const { randomScrambleForEvent } = await import("cubing/scramble");
-    return (await randomScrambleForEvent("333")).toString();
+    const alg = (await randomScrambleForEvent(event)).toString();
+    return event === "minx" ? megaminxLines(alg) : alg;
   } catch (err) {
     console.warn("cubing.js indisponible, mélange aléatoire simple", err);
-    return randomMoveScramble();
+    return event === "minx" ? randomMegaminxScramble() : randomMoveScramble();
   }
 }
 
-/** Renvoie un mélange WCA et prépare le suivant en arrière-plan. */
-export async function generateScramble(): Promise<string> {
-  const current = next ?? computeScramble();
-  next = computeScramble();
+/** Renvoie un mélange WCA de l'épreuve (3x3 par défaut) et prépare le suivant en arrière-plan. */
+export async function generateScramble(event: PuzzleEvent = "333"): Promise<string> {
+  const current = next.get(event) ?? computeScramble(event);
+  next.set(event, computeScramble(event));
   return current;
+}
+
+/** Mélange Megaminx remis en lignes : une ligne se termine par U ou U' (7 lignes en WCA). */
+export function megaminxLines(alg: string): string {
+  const lines: string[] = [];
+  let line: string[] = [];
+  for (const token of alg.split(/\s+/).filter(Boolean)) {
+    line.push(token);
+    if (token === "U" || token === "U'") {
+      lines.push(line.join(" "));
+      line = [];
+    }
+  }
+  if (line.length) lines.push(line.join(" "));
+  return lines.join("\n");
+}
+
+/**
+ * Secours Megaminx (notation WCA « Pochmann ») : 7 lignes de 10 mouvements R±± D±± en
+ * alternance, chacune terminée par U ou U'. C'est déjà la forme du mélange officiel.
+ */
+export function randomMegaminxScramble(random: () => number = Math.random): string {
+  const pm = () => (random() < 0.5 ? "++" : "--");
+  const lines: string[] = [];
+  for (let l = 0; l < 7; l++) {
+    const moves: string[] = [];
+    for (let i = 0; i < 5; i++) moves.push(`R${pm()}`, `D${pm()}`);
+    moves.push(random() < 0.5 ? "U" : "U'");
+    lines.push(moves.join(" "));
+  }
+  return lines.join("\n");
 }
 
 const FACES = ["U", "D", "R", "L", "F", "B"] as const;

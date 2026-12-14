@@ -4,6 +4,8 @@ import { solves } from "../../storage/solves";
 import { formatTime } from "../../timer/format";
 import { averageOf, bestAverage, bestSingle, effectiveTime, meanOf, rollingAverages } from "../../timer/stats";
 import { h } from "../dom";
+import { getSetting } from "../../storage/settings";
+import { EVENTS, EVENT_LABEL, solvesOf, type PuzzleEvent } from "../../timer/events";
 
 /** Nombre de solves affichés dans l'historique avant « Afficher plus ». */
 const PAGE = 100;
@@ -31,15 +33,36 @@ export const statsView: View = {
   title: "Statistiques",
   mount(container) {
     let shown = PAGE;
+    // Épreuve affichée (celle du chrono au départ) ; choix visible seulement s'il y a des solves Megaminx.
+    let event: PuzzleEvent = "333";
+    const eventBtns = EVENTS.map((ev) =>
+      h(
+        "button",
+        {
+          class: "secondary",
+          onclick: () => {
+            event = ev;
+            shown = PAGE;
+            render(solves.get());
+          },
+        },
+        EVENT_LABEL[ev],
+      ),
+    );
+    const eventRow = h("div", { class: "row segmented event-picker" }, ...eventBtns);
 
     const summary = h("section", { class: "card stats-grid" });
     const list = h("ul", { class: "solve-list" });
     const more = h("button", { class: "secondary", onclick: () => { shown += PAGE; render(solves.get()); } }, "Afficher plus");
     const empty = h("p", { class: "muted" }, "Aucun solve pour l'instant. Lance le chrono !");
 
-    container.append(h("h1", {}, "Statistiques"), summary, h("section", { class: "card" }, h("h2", {}, "Historique"), empty, list, more));
+    container.append(h("h1", {}, "Statistiques"), eventRow, summary, h("section", { class: "card" }, h("h2", {}, "Historique"), empty, list, more));
 
-    function render(all: readonly Solve[]): void {
+    function render(everything: readonly Solve[]): void {
+      eventRow.hidden = !everything.some((s) => s.event === "minx");
+      if (eventRow.hidden) event = "333";
+      eventBtns.forEach((b, i) => b.classList.toggle("selected", EVENTS[i] === event));
+      const all = solvesOf(everything, event);
       summary.replaceChildren(
         stat("Single", all.length ? effectiveTime(all[all.length - 1]) : null, bestSingle(all)),
         stat("ao5", averageOf(all, 5), bestAverage(all, 5)),
@@ -74,6 +97,16 @@ export const statsView: View = {
       more.hidden = all.length <= shown;
     }
 
-    return solves.subscribe(render);
+    let disposed = false;
+    void getSetting("timerEvent").then((ev) => {
+      if (disposed || ev === event) return;
+      event = ev;
+      render(solves.get());
+    });
+    const off = solves.subscribe(render);
+    return () => {
+      disposed = true;
+      off();
+    };
   },
 };

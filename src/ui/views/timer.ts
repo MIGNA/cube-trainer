@@ -7,7 +7,9 @@ import type { View } from "../../app/router";
 import { cubeFacelets, onCubeEvent } from "../../ble/cube-service";
 import { SmartSession, type SmartResult } from "../../cube/smart-session";
 import type { Penalty, Solve } from "../../storage/db";
-import { getSetting } from "../../storage/settings";
+import { getSetting, setSetting } from "../../storage/settings";
+import { EVENTS, EVENT_LABEL, solvesOf, type PuzzleEvent } from "../../timer/events";
+import { megaminxPreview } from "../megaminx-preview";
 import { addSolve, deleteSolve, setPenalty, solves } from "../../storage/solves";
 import { formatTime } from "../../timer/format";
 import { generateScramble } from "../../timer/scramble";
@@ -47,6 +49,8 @@ export const timerView: View = {
     let inspectionEnabled = true;
     void getSetting("inspectionEnabled").then((v) => (inspectionEnabled = v));
 
+    // Épreuve : 3x3 (cube connecté possible) ou Megaminx (chrono manuel seulement).
+    let event: PuzzleEvent = "333";
     let scramble = "";
     let lastSolve: Solve | null = null;
     let disposed = false;
@@ -54,6 +58,8 @@ export const timerView: View = {
     // --- Éléments ---------------------------------------------------------
 
     const modeBadge = h("span", { class: "mode-badge" });
+    const eventBtns = EVENTS.map((ev) => h("button", { class: "secondary", onclick: () => void chooseEvent(ev) }, EVENT_LABEL[ev]));
+    const eventRow = h("div", { class: "row segmented event-picker" }, ...eventBtns);
     const scrambleEl = h("p", { class: "scramble" }, "Génération du mélange…");
     const correctionsEl = h("p", { class: "corrections" });
     // Aperçu du cube mélangé (patron), pour vérifier son mélange d'un coup d'œil.
@@ -83,6 +89,7 @@ export const timerView: View = {
     const banner = connectBanner();
     container.append(
       ...(banner ? [banner.el] : []),
+      eventRow,
       h("div", { class: "scramble-box" }, modeBadge, scrambleEl, correctionsEl, previewEl, newScrambleBtn),
       zone,
       h(
@@ -101,7 +108,14 @@ export const timerView: View = {
     const manual = new TimerMachine({
       inspection: () => inspectionEnabled,
       onFinish: (result) =>
-        void saveSolve({ date: Date.now(), timeMs: result.timeMs, penalty: result.penalty, scramble, source: "manual" }),
+        void saveSolve({
+          date: Date.now(),
+          timeMs: result.timeMs,
+          penalty: result.penalty,
+          scramble,
+          source: "manual",
+          ...(event === "333" ? {} : { event }),
+        }),
     });
 
     const smart = new SmartSession({
@@ -109,16 +123,35 @@ export const timerView: View = {
       onFinish: (result) => void saveSmartResult(result),
     });
 
-    const isSmart = () => cubeFacelets.get() != null;
+    // Le cube connecté est un 3x3 : en Megaminx, chrono manuel.
+    const isSmart = () => event === "333" && cubeFacelets.get() != null;
 
     async function nextScramble(): Promise<void> {
       if (manual.state.name !== "idle" || smart.state.name === "running") return;
-      const s = await generateScramble();
-      if (disposed) return;
+      const forEvent = event;
+      const s = await generateScramble(forEvent);
+      if (disposed || forEvent !== event) return;
       scramble = s;
-      previewEl.replaceChildren(scramblePreview(scramble));
-      smart.setScramble(scramble, cubeFacelets.get());
+      scrambleEl.classList.toggle("minx", event === "minx");
+      previewEl.replaceChildren(event === "minx" ? megaminxPreview(scramble) : scramblePreview(scramble));
+      if (event === "333") smart.setScramble(scramble, cubeFacelets.get());
       render();
+    }
+
+    /** Change d'épreuve (pas pendant un solve) : nouveau mélange, moyennes de l'épreuve. */
+    async function chooseEvent(ev: PuzzleEvent, save = true): Promise<void> {
+      if (manual.state.name !== "idle" || smart.state.name === "running") return;
+      event = ev;
+      if (save) void setSetting("timerEvent", ev);
+      eventBtns.forEach((b, i) => b.classList.toggle("selected", EVENTS[i] === ev));
+      if (banner) banner.el.hidden = ev !== "333";
+      lastSolve = null;
+      scramble = "";
+      scrambleKey = "";
+      previewEl.replaceChildren();
+      showAverages(solves.get());
+      render();
+      await nextScramble();
     }
 
     async function saveSolve(solve: Omit<Solve, "id">): Promise<void> {
@@ -280,6 +313,7 @@ export const timerView: View = {
       document.body.classList.toggle("timing", timing);
       cancelBtn.hidden = !(smartMode && timing);
       newScrambleBtn.hidden = timing || smart.state.name === "running";
+      eventRow.hidden = timing;
 
       lastActions.hidden = timing || !lastSolve;
       if (lastSolve) {
@@ -304,10 +338,15 @@ export const timerView: View = {
 
     // --- Abonnements ------------------------------------------------------
 
-    const unsubSolves = solves.subscribe((list) => {
+    function showAverages(all: readonly Solve[]): void {
+      const list = solvesOf(all, event);
       ao5El.textContent = formatTime(averageOf(list, 5));
       ao12El.textContent = formatTime(averageOf(list, 12));
       countEl.textContent = String(list.length);
+    }
+
+    const unsubSolves = solves.subscribe((list) => {
+      showAverages(list);
       if (lastSolve && !list.some((x) => x.id === lastSolve?.id)) lastSolve = null;
     });
 
@@ -374,7 +413,12 @@ export const timerView: View = {
     window.addEventListener("keyup", onKeyUp);
     const releaseWakeLock = keepScreenOn();
 
-    void nextScramble();
+    eventBtns[0].classList.add("selected");
+    void getSetting("timerEvent").then((ev) => {
+      if (disposed) return;
+      if (ev === "333") void nextScramble();
+      else void chooseEvent(ev, false);
+    });
 
     return () => {
       disposed = true;

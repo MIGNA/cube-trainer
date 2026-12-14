@@ -16,6 +16,8 @@ export interface Settings {
   caseAlgs: Record<string, string[]>;
   /** Tenue du cube pour l'entraînement : faces (repère joueur) dont la couleur est en haut / devant. */
   warmupHolding: { up: Face; front: Face };
+  /** Épreuve choisie au chrono. */
+  timerEvent: "333" | "minx";
 }
 
 const DEFAULTS: Settings = {
@@ -25,6 +27,7 @@ const DEFAULTS: Settings = {
   caseStatus: {},
   caseAlgs: {},
   warmupHolding: { up: "U", front: "F" },
+  timerEvent: "333",
 };
 
 export async function getSetting<K extends keyof Settings>(key: K): Promise<Settings[K]> {
