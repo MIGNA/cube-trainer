@@ -705,3 +705,12 @@ button.pll-run-tile { flex: none; cursor: pointer; }
     100% { opacity: 0; transform: translate(-50%, -50%); }
   }
 }
+
+/* Page Megaminx (onglet Algos) */
+.mega-rule p { margin: 6px 0 0; }
+.mega-picture { margin: 8px 0; }
+.mega-parts { flex-wrap: wrap; margin-bottom: 6px; }
+.mega-parts button { padding: 6px 10px; }
+.mega-player twisty-player { width: 100%; max-width: 300px; height: 260px; }
+.mega-text { margin: 6px 0; padding-left: 18px; font-size: 0.9rem; }
+.mega-text li { margin-bottom: 4px; }

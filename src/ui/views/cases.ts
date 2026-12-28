@@ -18,6 +18,7 @@ import { openNotation } from "../notation-sheet";
 import { h } from "../dom";
 import { algView } from "../alg-view";
 import { beginnerSummary } from "../beginner-summary";
+import { megaminxSummary } from "../megaminx-summary";
 
 /** Lien vers la fiche d'un cas ("T", "OLL 27"…). */
 export const algoHref = (id: string) => `#/algos/${encodeURIComponent(id)}`;
@@ -35,6 +36,7 @@ const SETS: [AlgSet, string][] = [
   ["cfop", "CFOP"],
   ["2look", "2-look"],
   ["beginner", "Débutant"],
+  ["megaminx", "Megaminx"],
 ];
 
 // Choix d'affichage retenus d'une visite à l'autre (préférences de cet appareil).
@@ -215,7 +217,7 @@ function mountCatalogue(container: HTMLElement): () => void {
     selectionBar.hidden = !selecting;
     for (const [id, el] of cards) el.classList.toggle("checked", selecting && selected.has(id));
     for (const block of blocks) {
-      block.checkAll.hidden = !selecting || prefs.set === "beginner";
+      block.checkAll.hidden = !selecting || prefs.set === "beginner" || prefs.set === "megaminx";
       const ids = visibleIds(block);
       block.checkAll.textContent = ids.length > 0 && ids.every((id) => selected.has(id)) ? "Tout décocher" : "Tout cocher";
     }
@@ -237,6 +239,7 @@ function mountCatalogue(container: HTMLElement): () => void {
   }
   // Débutant : simple synthèse de la méthode, sans état ni filtres.
   const beginner = beginnerSummary();
+  const megaminx = megaminxSummary();
   const intro = h(
     "p",
     { class: "muted small" },
@@ -247,8 +250,10 @@ function mountCatalogue(container: HTMLElement): () => void {
   // Contenu des blocs selon l'ensemble choisi.
   function build(): void {
     const set = SET_CASES[prefs.set];
-    const isBeginner = prefs.set === "beginner";
-    beginner.hidden = !isBeginner;
+    // Débutant et Megaminx : pages de synthèse, sans cas ni état.
+    const isBeginner = prefs.set === "beginner" || prefs.set === "megaminx";
+    beginner.hidden = prefs.set !== "beginner";
+    megaminx.hidden = prefs.set !== "megaminx";
     intro.hidden = isBeginner;
     statusRow.hidden = isBeginner;
     selectBtn.hidden = isBeginner;
@@ -310,6 +315,7 @@ function mountCatalogue(container: HTMLElement): () => void {
     statusRow,
     h("div", { class: "row selection-toggle" }, selectBtn),
     beginner,
+    megaminx,
     ...blocks.map((b) => b.el),
     selectionBar,
   );

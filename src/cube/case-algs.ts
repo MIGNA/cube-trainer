@@ -79,7 +79,7 @@ const ALTERNATIVES: Record<string, string[]> = {
 export const ALL_CASES: CaseDef[] = [...PLL_CASES, ...OLL_CASES, ...EO_CASES];
 
 /** Ensembles d'algos proposés dans l'onglet Algos. */
-export type AlgSet = "cfop" | "2look" | "beginner";
+export type AlgSet = "cfop" | "2look" | "beginner" | "megaminx";
 
 /** Groupe de cas affichés ensemble (avec un intitulé pour les temps du 2-look). */
 export interface CaseGroup {
@@ -109,6 +109,7 @@ export const SET_CASES: Record<AlgSet, { oll: CaseGroup[]; pll: CaseGroup[] }> =
     ],
   },
   beginner: { oll: [], pll: [] }, // synthèse à part : cube/beginner.ts
+  megaminx: { oll: [], pll: [] }, // synthèse à part : cube/megaminx.ts
 };
 
 export function findCase(id: string): CaseDef | undefined {
