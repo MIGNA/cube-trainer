@@ -3,6 +3,8 @@
 // Tout ce qui est affirmé ici (gestes, cas, ordre des faces) est vérifié sur le modèle du
 // Megaminx de cubing.js par megaminx.test.ts.
 //
+import { BEGINNER_STEPS } from "./beginner";
+
 // Repères : les faces sont nommées comme dans cubing.js. Dans le modèle, le blanc est U ;
 // l'enfant tient le Megaminx blanc en bas, gris en haut : `PLAYER_ROTATION` passe du
 // modèle à sa tenue, et les formules sont écrites dans sa tenue (U = la face grise du haut).
@@ -58,8 +60,16 @@ export interface MegaAlg {
   /** Formule dans la tenue de l'enfant (blanc en bas, gris en haut ; U = face grise). */
   alg: string;
   when: string;
+  /** Personnages et histoire d'un trait (repris du 3x3). */
+  characters?: string[];
+  tale?: string;
   /** Histoire, une ligne par mouvement (comme pour le 3x3). */
   story?: string[];
+  /**
+   * Dessin « avant » : rotation (depuis le modèle, blanc en U) qui met le Megaminx dans la
+   * tenue du geste, puis l'inverse de la formule ; `piece` = faces de la pièce dont on parle.
+   */
+  picture?: { frame: string; piece: MegaFace[] };
 }
 
 export interface MegaStep {
@@ -67,6 +77,8 @@ export interface MegaStep {
   goal: string;
   hold?: string;
   text?: string[];
+  /** Dessin du but (pièces de l'étape en vif) au lieu de la 3D. */
+  goalPicture?: boolean;
   algs: MegaAlg[];
   tips?: string[];
   /**
@@ -100,10 +112,29 @@ export const MEGA_STEPS: MegaStep[] = [
   },
   {
     title: "3. La couronne : le Belge",
-    goal: "Placer les 5 arêtes entre les faces qui touchent le blanc.",
-    hold: "Règle du haut : la place à remplir devant toi, juste sous la face du haut.",
-    text: ["Le Belge du 3x3, vers la droite ou vers la gauche, exactement pareil."],
-    algs: [],
+    goal: "Placer les 5 arêtes qui vont entre deux faces voisines du blanc : vert-rouge, rouge-bleu, bleu-jaune, jaune-violet, violet-vert.",
+    goalPicture: true,
+    text: [
+      "Choisis une arête, par exemple vert-rouge. Trouve la face qui touche ses deux couleurs, à part le blanc : pour vert-rouge, c'est la crème. Ce sera la face du haut.",
+      "Amène l'arête sur cette face, en ne tournant que des faces qui ne touchent pas le blanc (le gris et ses voisines) : elles ne cassent rien.",
+      "Penche le Megaminx : cette face en haut, le blanc en bas sur le côté. Tourne le haut jusqu'à ce que la couleur de côté de l'arête soit juste au-dessus du centre de la même couleur, et mets ce centre devant toi : l'arête est en haut devant.",
+      "Sa couleur du dessus te dit où elle descend : pareille au centre de droite, le Belge vers la droite ; pareille au centre de gauche, le Belge vers la gauche.",
+    ],
+    algs: BEGINNER_STEPS.find((s) => s.title.includes("Belge"))!.algs.map((a, i) => ({
+      name: a.name,
+      alg: a.alg,
+      when:
+        i === 0
+          ? "L'arête en haut devant : sa couleur de devant pareille au centre de devant, celle du dessus pareille au centre de droite. Exemple : crème en haut, rouge devant, vert à droite (le blanc en bas à droite)."
+          : "L'arête en haut devant, sa couleur du dessus pareille au centre de gauche. Exemple : crème en haut, vert devant, rouge à gauche (le blanc en bas à gauche).",
+      characters: a.characters?.map((c) => c.replace("en vif sur l'image", "entourée de blanc sur l'image")),
+      tale: a.tale,
+      story: a.story,
+      picture: { frame: i === 0 ? "Uv Fv Fv" : "Fv Fv Fv", piece: ["F", "R"] },
+    })),
+    tips: [
+      "Arête déjà sur la couronne, mais à la mauvaise place ou retournée : penche le Megaminx avec cette place devant toi, juste sous la face du haut, et fais un Belge : elle sort en haut. Puis place-la normalement.",
+    ],
     parts: [{ pieces: (f, o) => o === "EDGES" && f.length === 2 && f.every(inWhite) }],
   },
   {
@@ -111,7 +142,7 @@ export const MEGA_STEPS: MegaStep[] = [
     goal: "Sous chaque face autour du blanc, il y aura un triangle : un coin pointé vers le haut et ses deux arêtes. On commence par les arêtes de tous les triangles, une couleur après l'autre.",
     hold: "Règle du haut pour chaque arête : penche le Megaminx, la place devant toi.",
     text: [
-      "Le Belge du 3x3, vers la droite ou vers la gauche.",
+      "Le Belge du 3x3, vers la droite ou vers la gauche : l'arête à placer en haut devant, comme pour la couronne.",
       "Couleur par couleur, en faisant le tour : vert, rouge, bleu, jaune, violet. Toutes les arêtes d'abord : si on fait les coins en même temps, les arêtes du dernier triangle (violet) n'ont plus de place pour passer.",
     ],
     algs: [],
@@ -154,7 +185,7 @@ export const MEGA_STEPS: MegaStep[] = [
     title: "7. Les arêtes du haut : le Belge",
     goal: "Placer les 5 arêtes entre les faces qui touchent le gris.",
     hold: "Gris en haut : c'est exactement la deuxième couronne du 3x3.",
-    text: ["Le Belge, vers la droite ou vers la gauche, avec la face grise comme face du haut."],
+    text: ["Le Belge, vers la droite ou vers la gauche, avec la face grise comme face du haut : l'arête à placer en haut devant, sa couleur de devant pareille au centre de devant."],
     algs: [],
     parts: [{ pieces: (f, o) => o === "EDGES" && f.length === 2 && f.every(inGray) }],
   },

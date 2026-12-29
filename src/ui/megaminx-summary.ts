@@ -17,7 +17,9 @@ import {
   type MegaStep,
   type Orbit,
 } from "../cube/megaminx";
+import { BELOW_VIEW, FRONT_VIEW, applyMega, invertMega, matches, solvedState } from "../cube/megaminx-model";
 import { h } from "./dom";
+import { megaSvg } from "./megaminx-svg";
 
 /** Faces de chaque pièce, calculées une fois depuis le modèle de cubing.js. */
 let facesPromise: Promise<Record<Orbit, MegaFace[][]>> | null = null;
@@ -84,20 +86,44 @@ function algPlayer(alg: string): HTMLElement {
   return h("div", {}, btn, box);
 }
 
-function algBlock(a: MegaAlg): HTMLElement {
+/** Dessin du but d'une étape : ses pièces entourées, ce qui est déjà fait en couleur (vu de dessous, blanc vers toi). */
+function goalPicture(index: number): HTMLElement {
+  const step = MEGA_STEPS[index];
+  const before = piecesBefore(index);
+  const svg = megaSvg(applyMega(solvedState(), PLAYER_ROTATION), BELOW_VIEW, (f) =>
+    step.parts.some((p) => matches(p.pieces, f)) ? 2 : before.some((t) => matches(t, f)) ? 1 : 0, 150);
+  return h("figure", { class: "mega-goal" }, svg, h("figcaption", { class: "muted small" }, "Vu de dessous, le blanc vers toi : entouré de blanc, ce qu'on place ; en couleur, ce qui est déjà fait."));
+}
+
+/** Dessin « avant » d'une formule : le Megaminx penché comme pour le geste, la pièce dont on parle en vif. */
+function algPicture(a: MegaAlg, index: number): SVGSVGElement | null {
+  if (!a.picture) return null;
+  const { frame, piece } = a.picture;
+  const before = piecesBefore(index);
+  const same = (f: MegaFace[]) => f.length === piece.length && piece.every((x) => f.includes(x));
+  return megaSvg(applyMega(solvedState(), `${frame} ${invertMega(a.alg)}`), FRONT_VIEW, (f) => (same(f) ? 2 : before.some((t) => matches(t, f)) ? 1 : 0), 120);
+}
+
+function algBlock(a: MegaAlg, index: number): HTMLElement {
   const moves = a.alg.split(" ");
   return h(
     "div",
     { class: "beginner-alg" },
-    h("strong", {}, a.name),
-    h("p", { class: "muted small" }, a.when),
-    h("p", {}, h("code", { class: "beginner-formula" }, a.alg)),
+    h(
+      "div",
+      { class: "beginner-alg-head" },
+      algPicture(a, index),
+      h("div", {}, h("strong", {}, a.name), h("p", { class: "muted small" }, a.when), h("p", {}, h("code", { class: "beginner-formula" }, a.alg))),
+    ),
+    a.characters ? h("div", { class: "beginner-tale" }, h("h3", {}, "Les personnages"), h("ul", {}, ...a.characters.map((c) => h("li", {}, c)))) : null,
+    a.tale ? h("div", { class: "beginner-tale" }, h("h3", {}, "L'histoire"), h("p", {}, a.tale)) : null,
+    a.tale ? h("h3", { class: "beginner-detail" }, "Le détail, geste par geste") : null,
     h(
       "ol",
       { class: "beginner-moves" },
       ...moves.map((m, i) => h("li", {}, h("code", {}, m), h("span", {}, describeMegaMove(m)), a.story ? h("em", {}, a.story[i]) : null)),
     ),
-    algPlayer(a.alg),
+    a.picture ? null : algPlayer(a.alg),
   );
 }
 
@@ -122,7 +148,8 @@ function saveOpen(open: Set<string>): void {
 }
 
 function stepCard(step: MegaStep, index: number, open: Set<string>): HTMLElement {
-  const picture = stepPicture(step, index);
+  // Étapes refaites en dessins fixes : plus de 3D.
+  const picture = step.goalPicture ? { el: goalPicture(index), load() {} } : stepPicture(step, index);
   const el = h(
     "details",
     { class: "card case-block beginner-step" },
@@ -130,8 +157,8 @@ function stepCard(step: MegaStep, index: number, open: Set<string>): HTMLElement
     h("p", {}, step.goal),
     step.hold ? h("p", { class: "muted small" }, "🖐 ", step.hold) : null,
     picture.el,
-    step.text ? h("ul", { class: "mega-text" }, ...step.text.map((t) => h("li", {}, t))) : null,
-    ...step.algs.map(algBlock),
+    step.text ? h(step.goalPicture ? "ol" : "ul", { class: "mega-text" }, ...step.text.map((t) => h("li", {}, t))) : null,
+    ...step.algs.map((a) => algBlock(a, index)),
     ...(step.tips ?? []).map((t) => h("p", { class: "muted small beginner-tip" }, "💡 ", t)),
   ) as HTMLDetailsElement;
   el.open = open.has(step.title);
