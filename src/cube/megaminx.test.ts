@@ -80,7 +80,7 @@ describe("Megaminx : modèle et couleurs", () => {
     expect(faces.CORNERS).toHaveLength(20);
     const all = MEGA_STEPS.flatMap((s) => s.parts.map((p) => p.pieces));
     for (const o of ORBITS) faces[o].forEach((f, i) => expect(all.filter((t) => t(f, o)).length, `${o} ${i} ${f}`).toBe(1));
-    // Étoile 5, coins 5, couronne 5, V (puits + côtés des triangles) 15, pointes 5, arêtes du haut 5, face grise 10.
+    // Étoile 5, coins 5, couronne 5, V (pointe + 2 côtés) 15, puits 5, arêtes du haut 5, face grise 10.
     const sizes = MEGA_STEPS.map((s) => s.parts.reduce((n, p) => n + ORBITS.reduce((m, o) => m + faces[o].filter((f) => p.pieces(f, o)).length, 0), 0));
     expect(sizes).toEqual([5, 5, 5, 15, 5, 5, 10]);
   });
@@ -128,7 +128,7 @@ describe("Megaminx : règle du haut (étapes 2, 3, 5 et 6)", () => {
     const steps = [1, 2, 4, 5];
     for (const s of steps) {
       MEGA_STEPS[s].parts.forEach((part, j) => {
-        // Arêtes d'abord, puis les coins (triangles : les deux arêtes puis le coin).
+        // Arêtes d'abord, puis les coins.
         for (const o of ["EDGES", "CORNERS"] as Orbit[]) {
           faces[o].forEach((f, piece) => {
             if (!part.pieces(f, o)) return;

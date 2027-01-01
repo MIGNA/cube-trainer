@@ -179,7 +179,7 @@ describe("dessins des coins blancs", () => {
   });
 });
 
-// --- Étapes 4 et 5 : le V de chaque face autour du gris, puis les pointes ------------------
+// --- Étapes 4 et 5 : le V de chaque face autour du gris, puis les puits ------------------
 
 /** Indice de l'autocollant en position (face, voisines) de la tenue. */
 const at = (face: MegaFace, near: MegaFace[]) => STICKERS.findIndex((s) => s.face === face && sameSet(s.near, near));
@@ -196,21 +196,21 @@ const placed = (st: number[], frame: string, piece: MegaFace[]) => {
 const whereIs = (st: number[], piece: MegaFace[]) =>
   Object.fromEntries(piece.map((c) => [c, STICKERS[st.indexOf(at(c, piece.filter((x) => x !== c)))]]));
 
-describe("étape 4 : le V de chaque face autour du gris (puits puis murs)", () => {
+describe("étape 4 : le V de chaque face autour du gris (pointe puis côtés)", () => {
   const step = MEGA_STEPS[3];
   const alg = (name: string) => step.algs.find((a) => a.name === name)!.alg;
-  // Positions dans la tenue (gris en haut, la face du V devant) : puits en bas de la face de devant.
-  const PUITS: MegaFace[] = ["F", "FR", "FL"], RIGHT: MegaFace[] = ["F", "FR"], LEFT: MegaFace[] = ["F", "FL"];
+  // Positions dans la tenue (gris en haut, la face du V devant) : pointe du V en bas de la face de devant.
+  const POINT: MegaFace[] = ["F", "FR", "FL"], RIGHT: MegaFace[] = ["F", "FR"], LEFT: MegaFace[] = ["F", "FL"];
   // Ce que disent les textes : position de départ (sur la face grise) et couleur du dessus
   // (centre de la tenue dont la couleur est sur le dessus).
   const CASES: { name: string; target: MegaFace[]; from: MegaFace[]; top: MegaFace; also?: Record<string, MegaFace> }[] = [
-    { name: "Le puits : couleur de droite dessus", target: PUITS, from: ["U", "F", "R"], top: "FR", also: { F: "F" } },
-    { name: "Le puits : couleur de devant dessus", target: PUITS, from: ["U", "F", "R"], top: "F" },
-    { name: "Le puits : couleur de gauche dessus", target: PUITS, from: ["U", "F", "R"], top: "FL" },
-    { name: "Le mur de droite", target: RIGHT, from: ["U", "L"], top: "F", also: { FR: "L" } },
-    { name: "Le mur de droite, arête retournée", target: RIGHT, from: ["U", "F"], top: "FR", also: { F: "F" } },
-    { name: "Le mur de gauche", target: LEFT, from: ["U", "R"], top: "F", also: { FL: "R" } },
-    { name: "Le mur de gauche, arête retournée", target: LEFT, from: ["U", "F"], top: "FL", also: { F: "F" } },
+    { name: "La pointe : couleur de droite dessus", target: POINT, from: ["U", "F", "R"], top: "FR", also: { F: "F" } },
+    { name: "La pointe : couleur de devant dessus", target: POINT, from: ["U", "F", "R"], top: "F" },
+    { name: "La pointe : couleur de gauche dessus", target: POINT, from: ["U", "F", "R"], top: "FL" },
+    { name: "Le côté droit", target: RIGHT, from: ["U", "L"], top: "F", also: { FR: "L" } },
+    { name: "Le côté droit, arête retournée", target: RIGHT, from: ["U", "F"], top: "FR", also: { F: "F" } },
+    { name: "Le côté gauche", target: LEFT, from: ["U", "R"], top: "F", also: { FL: "R" } },
+    { name: "Le côté gauche, arête retournée", target: LEFT, from: ["U", "F"], top: "FL", also: { F: "F" } },
   ];
 
   it("chaque formule a son cas dans les textes", () => {
@@ -222,11 +222,11 @@ describe("étape 4 : le V de chaque face autour du gris (puits puis murs)", () =
       const frame = frameFor("D", x);
       const home = applyMega(solvedState(), frame);
       const colorOf = (pos: MegaFace) => centerAt(home, pos);
-      // Les autres V sont finis ; dans ce V, le puits est posé avant les murs (et l'autre mur aussi, au pire).
-      const others = step.parts.filter((p) => !p.pieces(pieceAt(frame, PUITS), "CORNERS")).map((p) => p.pieces);
+      // Les autres V sont finis ; dans ce V, la pointe est posée avant les côtés (et l'autre côté aussi, au pire).
+      const others = step.parts.filter((p) => !p.pieces(pieceAt(frame, POINT), "CORNERS")).map((p) => p.pieces);
       for (const c of CASES) {
         const piece = pieceAt(frame, c.target);
-        const inV = c.target === PUITS ? [] : [PUITS, c.target === RIGHT ? LEFT : RIGHT].map((pos) => only(pieceAt(frame, pos)));
+        const inV = c.target === POINT ? [] : [POINT, c.target === RIGHT ? LEFT : RIGHT].map((pos) => only(pieceAt(frame, pos)));
         const done = [...piecesBefore(3), ...others, ...inV];
         const st = beforeState(frame, alg(c.name));
         const w = whereIs(st, piece);
@@ -243,17 +243,17 @@ describe("étape 4 : le V de chaque face autour du gris (puits puis murs)", () =
     }
   });
 
-  it("astuces : puits ressorti en tournant la face de devant de deux crans, mur ressorti par la formule à l'envers", () => {
+  it("astuces : pointe ressortie en tournant la face de devant de deux crans, côté ressorti par la formule à l'envers", () => {
     for (const x of RING_GRAY) {
       const frame = frameFor("D", x);
-      const others = step.parts.filter((p) => !p.pieces(pieceAt(frame, PUITS), "CORNERS")).map((p) => p.pieces);
+      const others = step.parts.filter((p) => !p.pieces(pieceAt(frame, POINT), "CORNERS")).map((p) => p.pieces);
       const onTop = (st: number[], piece: MegaFace[]) => Object.values(whereIs(st, piece)).some((s) => s.face === "U");
-      const puits = pieceAt(frame, PUITS);
-      expect(keeps(frame, "F2", [...piecesBefore(3), ...others], puits)).toBe(true);
-      expect(onTop(applyMega(solvedState(), `${frame} F2`), puits)).toBe(true);
+      const point = pieceAt(frame, POINT);
+      expect(keeps(frame, "F2", [...piecesBefore(3), ...others], point)).toBe(true);
+      expect(onTop(applyMega(solvedState(), `${frame} F2`), point)).toBe(true);
       for (const [pos, other, out] of [[RIGHT, LEFT, "F L F L' F'"], [LEFT, RIGHT, "F' R' F' R F"]] as const) {
         const piece = pieceAt(frame, pos);
-        const done = [...piecesBefore(3), ...others, only(puits), only(pieceAt(frame, other))];
+        const done = [...piecesBefore(3), ...others, only(point), only(pieceAt(frame, other))];
         expect(keeps(frame, out, done, piece), `${x} ${out}`).toBe(true);
         expect(onTop(applyMega(solvedState(), `${frame} ${out}`), piece), `${x} ${out}`).toBe(true);
       }
@@ -263,54 +263,54 @@ describe("étape 4 : le V de chaque face autour du gris (puits puis murs)", () =
   });
 });
 
-describe("étape 5 : les pointes des triangles, gestes des coins blancs", () => {
+describe("étape 5 : les puits, gestes des coins blancs", () => {
   const step = MEGA_STEPS[4];
   const alg = (start: string) => step.algs.find((a) => a.name.startsWith(start))!;
   const SLOT: MegaFace[] = ["F", "R", "FR"]; // en bas à droite de la face de devant (comme les coins blancs)
-  /** Tenue gris en haut où la pointe est à sa place en bas à droite. */
+  /** Tenue gris en haut où le fond du puits est en bas à droite. */
   const frameOf = (tip: MegaFace[]) => tip.filter((f) => RING_GRAY.includes(f)).map((g) => frameFor("D", g)).find((fr) => sameSet(pieceAt(fr, SLOT), tip))!;
   const tips = allPieces(3).filter((f) => matches(step.parts[0].pieces, f));
   const before = (a: (typeof step.algs)[number]) => {
     const fr = frameFor(a.picture!.top, a.picture!.front);
     return a.picture!.setup ? applyMega(solvedState(), `${fr} ${a.picture!.setup}`) : beforeState(fr, a.alg);
   };
-  // Pointe du triangle vert (dessins) : couleur du triangle = vert (F du modèle).
+  // Puits au-dessus du vert (dessins) : couleur du bas = vert (F du modèle).
   const greenAt = (st: number[]) => STICKERS[st.indexOf(at("F", ["FR", "FL"]))];
 
-  it("5 pointes, chacune a une tenue où sa place est en bas à droite ; les dessins montrent la pointe du vert", () => {
+  it("5 puits, chacun a une tenue où son fond est en bas à droite ; les dessins montrent le puits du vert", () => {
     expect(tips).toHaveLength(5);
     for (const t of tips) expect(frameOf(t), `${t}`).toBeDefined();
     for (const a of step.algs) expect(sameSet(a.picture!.piece!, ["F", "FR", "FL"])).toBe(true);
     expect(sameSet(pieceAt(frameFor("D", "FR"), SLOT), ["F", "FR", "FL"])).toBe(true);
   });
 
-  it("où regarde la couleur du triangle sur chaque dessin", () => {
-    expect(greenAt(before(alg("Couleur du triangle devant")))).toEqual({ face: "F", near: ["U", "R"] });
-    expect(greenAt(before(alg("Couleur du triangle à droite")))).toEqual({ face: "R", near: ["U", "F"] });
-    expect(greenAt(before(alg("Couleur du triangle en haut")))).toEqual({ face: "U", near: ["F", "R"] });
+  it("où regarde la couleur du bas sur chaque dessin", () => {
+    expect(greenAt(before(alg("Couleur du bas devant")))).toEqual({ face: "F", near: ["U", "R"] });
+    expect(greenAt(before(alg("Couleur du bas à droite")))).toEqual({ face: "R", near: ["U", "F"] });
+    expect(greenAt(before(alg("Couleur du bas en haut")))).toEqual({ face: "U", near: ["F", "R"] });
     const stuck = greenAt(before(alg("Coin coincé")));
     expect(sameSet(pieceOf(stuck), SLOT) && stuck.face !== "FR").toBe(true);
   });
 
-  it("chaque formule : pointe posée, ou retour à un cas connu en tournant le haut ; rien de cassé sur le dessin", () => {
+  it("chaque formule : coin posé, ou retour à un cas connu en tournant le haut ; rien de cassé sur le dessin", () => {
     const home = applyMega(solvedState(), frameFor("D", "FR"));
     const done = piecesBefore(4);
     const intact = (st: number[]) => home.every((id, i) => !done.some((t) => matches(t, pieceOf(STICKERS[id]))) || st[i] === id);
     for (const a of step.algs) expect(intact(before(a)), a.name).toBe(true);
-    for (const n of ["Couleur du triangle devant", "Couleur du triangle à droite"]) {
+    for (const n of ["Couleur du bas devant", "Couleur du bas à droite"]) {
       const end = applyMega(before(alg(n)), alg(n).alg);
       expect(greenAt(end), n).toEqual(greenAt(applyMega(home, netRotation(alg(n).alg))));
     }
-    const known = ["Couleur du triangle devant", "Couleur du triangle à droite"].map((n) => greenAt(before(alg(n))));
+    const known = ["Couleur du bas devant", "Couleur du bas à droite"].map((n) => greenAt(before(alg(n))));
     const reaches = (st: number[], targets: { face: MegaFace; near: MegaFace[] }[]) =>
       [0, 1, 2, 3, 4].some((k) => targets.some((t) => JSON.stringify(greenAt(applyMega(st, "U ".repeat(k)))) === JSON.stringify(t)));
-    const up = applyMega(before(alg("Couleur du triangle en haut")), alg("Couleur du triangle en haut").alg);
+    const up = applyMega(before(alg("Couleur du bas en haut")), alg("Couleur du bas en haut").alg);
     expect(intact(up) && reaches(up, known)).toBe(true);
     const out = applyMega(before(alg("Coin coincé")), alg("Coin coincé").alg);
-    expect(intact(out) && reaches(out, [...known, greenAt(before(alg("Couleur du triangle en haut")))])).toBe(true);
+    expect(intact(out) && reaches(out, [...known, greenAt(before(alg("Couleur du bas en haut")))])).toBe(true);
   });
 
-  it("sur chaque pointe, même la dernière : les gestes ne cassent rien (V, autres pointes)", () => {
+  it("sur chaque puits, même le dernier : les gestes ne cassent rien (V, autres puits)", () => {
     for (const t of tips) {
       const fr = frameOf(t);
       const done = [...piecesBefore(4), (f: readonly MegaFace[], o: Orbit) => step.parts[0].pieces(f, o) && !sameSet(f, t)];
@@ -318,11 +318,11 @@ describe("étape 5 : les pointes des triangles, gestes des coins blancs", () => 
     }
   });
 
-  it("astuce de l'étape 4 : une pièce d'un V coincée à la place d'une pointe sort avec « coin coincé »", () => {
+  it("astuce de l'étape 4 : une pièce d'un V coincée au fond d'un puits sort avec « coin coincé »", () => {
     const stuck = alg("Coin coincé").alg;
     for (const t of tips) {
       const fr = frameOf(t);
-      // Le geste sort ce qui est à la place de la pointe sans toucher aux V finis.
+      // Le geste sort ce qui est au fond du puits sans toucher aux V finis.
       expect(keeps(fr, stuck, piecesBefore(4), t), `${t}`).toBe(true);
       const w = whereIs(applyMega(solvedState(), `${fr} ${stuck}`), t);
       expect(Object.values(w).some((s) => s.face === "U"), `${t}`).toBe(true);

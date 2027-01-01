@@ -46,8 +46,8 @@ const inWhite = (f: MegaFace) => RING_WHITE.includes(f);
 const inGray = (f: MegaFace) => RING_GRAY.includes(f);
 const count = (faces: readonly MegaFace[], test: (f: MegaFace) => boolean) => faces.filter(test).length;
 
-/** Puits : coin entre deux faces voisines autour du blanc et une face autour du gris. */
-export const isWell: PieceTest = (faces, orbit) => orbit === "CORNERS" && count(faces, inWhite) === 2 && count(faces, inGray) === 1;
+/** Pointe d'un V : coin entre deux faces voisines autour du blanc et une face autour du gris. */
+export const isVPoint: PieceTest = (faces, orbit) => orbit === "CORNERS" && count(faces, inWhite) === 2 && count(faces, inGray) === 1;
 
 export interface MegaAlg {
   name: string;
@@ -172,87 +172,87 @@ export const MEGA_STEPS: MegaStep[] = [
     parts: [{ pieces: (f, o) => o === "EDGES" && f.length === 2 && f.every(inWhite) }],
   },
   {
-    title: "4. Les puits et les côtés des triangles",
-    goal: "Gris en haut, chaque face qui touche le gris a un V à remplir en bas : le puits (le coin du fond, entre deux triangles) et ses deux murs (un côté de chaque triangle voisin).",
+    title: "4. Les V",
+    goal: "Gris en haut, chaque face qui touche le gris a un V à remplir en bas : la pointe du V (le coin du bas) et ses deux côtés (une arête à droite, une à gauche).",
     hold: "Gris en haut, la face dont on remplit le V devant toi. Exemple : crème devant ; son V, c'est le coin crème-vert-rouge et les arêtes crème-vert (à droite) et crème-rouge (à gauche).",
     picture: "front",
     text: [
       "Choisis une face qui touche le gris (dans l'ordre que tu veux) et mets-la devant toi. Les pièces de son V ont sa couleur et celles des faces d'en bas : à droite et à gauche (vert et rouge pour la crème).",
-      "D'abord le puits : amène son coin sur la face grise, en haut devant à droite. Regarde la couleur du dessus : trois cas, trois petites formules.",
-      "Puis les deux murs, dans l'ordre que tu veux : amène l'arête sur la face grise. Sa couleur du dessus dit où la mettre et quelle formule faire.",
+      "D'abord la pointe du V : amène son coin sur la face grise, en haut devant à droite. Regarde la couleur du dessus : trois cas, trois petites formules.",
+      "Puis les deux côtés, dans l'ordre que tu veux : amène l'arête sur la face grise. Sa couleur du dessus dit où la mettre et quelle formule faire.",
       "Finis un V avant de passer au suivant : tourne tout le Megaminx pour mettre la face suivante devant.",
     ],
     algs: [
       {
-        name: "Le puits : couleur de droite dessus",
+        name: "La pointe : couleur de droite dessus",
         alg: "F U F",
         when: "Le coin en haut devant à droite. Dessus : la couleur de la face en bas à droite (vert). La couleur de devant (crème) est devant.",
         picture: { top: "D", front: "FR", piece: ["F", "R", "FR"] },
       },
       {
-        name: "Le puits : couleur de devant dessus",
+        name: "La pointe : couleur de devant dessus",
         alg: "R' F R",
         when: "Le coin en haut devant à droite. Dessus : la couleur de la face de devant (crème).",
         picture: { top: "D", front: "FR", piece: ["F", "R", "FR"] },
       },
       {
-        name: "Le puits : couleur de gauche dessus",
+        name: "La pointe : couleur de gauche dessus",
         alg: "F' L F' L'",
         when: "Le coin en haut devant à droite. Dessus : la couleur de la face en bas à gauche (rouge).",
         picture: { top: "D", front: "FR", piece: ["F", "R", "FR"] },
       },
       {
-        name: "Le mur de droite",
+        name: "Le côté droit",
         alg: "F L F' L' F'",
         when: "L'arête en haut à gauche, sur la face grise. Dessus : la couleur de devant (crème) ; l'autre (vert) sur la face de gauche.",
         picture: { top: "D", front: "FR", piece: ["F", "FR"], done: [["F", "R", "FR"]] },
       },
       {
-        name: "Le mur de droite, arête retournée",
+        name: "Le côté droit, arête retournée",
         alg: "F L F U F L' F'",
         when: "L'arête en haut devant. Dessus : la couleur d'en bas à droite (vert) ; devant : la crème.",
         picture: { top: "D", front: "FR", piece: ["F", "FR"], done: [["F", "R", "FR"]] },
       },
       {
-        name: "Le mur de gauche",
+        name: "Le côté gauche",
         alg: "F' R' F R F",
-        when: "Le miroir du mur de droite : l'arête en haut à droite. Dessus : la couleur de devant (crème) ; l'autre (rouge) sur la face de droite.",
+        when: "Le miroir du côté droit : l'arête en haut à droite. Dessus : la couleur de devant (crème) ; l'autre (rouge) sur la face de droite.",
         picture: { top: "D", front: "FR", piece: ["R", "FR"], done: [["F", "R", "FR"]] },
       },
       {
-        name: "Le mur de gauche, arête retournée",
+        name: "Le côté gauche, arête retournée",
         alg: "F' R' F' U' F' R F",
         when: "L'arête en haut devant. Dessus : la couleur d'en bas à gauche (rouge) ; devant : la crème.",
         picture: { top: "D", front: "FR", piece: ["R", "FR"], done: [["F", "R", "FR"]] },
       },
     ],
     tips: [
-      "Puits mal tourné (avant de poser les murs) : tourne la face de devant de deux crans, il remonte sur la face grise.",
-      "Mur retourné à sa place : la formule à l'envers le ressort sur la face grise. À droite F L F L' F', à gauche F' R' F' R F.",
-      "Pièce ailleurs que sur la face grise : sur une face dont le V n'est pas commencé, mets cette face devant et tourne-la, la pièce monte. Coincée entre deux V finis : un coin se sort comme un coin coincé (étape 5), une arête avec un Belge (étape 6).",
+      "Pointe mal tournée (avant de poser les côtés) : tourne la face de devant de deux crans, elle remonte sur la face grise.",
+      "Côté retourné à sa place : la formule à l'envers le ressort sur la face grise. À droite F L F L' F', à gauche F' R' F' R F.",
+      "Pièce ailleurs que sur la face grise : sur une face dont le V n'est pas commencé, mets cette face devant et tourne-la, la pièce monte. Coincée entre deux V finis : un coin se sort comme un coin coincé dans un puits (étape 5), une arête avec un Belge (étape 6).",
     ],
     parts: RING_GRAY.map((x) => ({
       label: MEGA_COLOR[x],
-      pieces: (f: readonly MegaFace[], o: Orbit) => f.includes(x) && (o === "EDGES" ? f.length === 2 && f.some(inWhite) : isWell(f, o)),
+      pieces: (f: readonly MegaFace[], o: Orbit) => f.includes(x) && (o === "EDGES" ? f.length === 2 && f.some(inWhite) : isVPoint(f, o)),
     })),
   },
   {
-    title: "5. Les pointes des triangles",
-    goal: "Il manque le coin du haut de chaque triangle, entre deux V. Ce sont les coins blancs, avec la couleur du triangle à la place du blanc : mêmes formules.",
-    hold: "Gris en haut, la place de la pointe devant toi en bas à droite, sous l'arête entre la face de devant et celle de droite.",
+    title: "5. Les puits",
+    goal: "Entre deux V, il reste un creux : le puits. Il manque le coin du fond. Ce sont les coins blancs, avec la couleur du bas (celle de la face sous le puits) à la place du blanc : mêmes formules.",
+    hold: "Gris en haut, le fond du puits devant toi en bas à droite, sous l'arête entre la face de devant et celle de droite.",
     picture: "front",
     text: [
-      "Choisis une pointe, par exemple celle du triangle vert : le coin vert-crème-bleu clair.",
-      "Mets ses deux autres couleurs devant et à droite : crème devant, bleu clair à droite. Sa place est en bas à droite de la face de devant, au-dessus du triangle vert.",
+      "Choisis un puits, par exemple celui au-dessus de la face verte : son coin est vert-crème-bleu clair.",
+      "Mets ses deux autres couleurs devant et à droite : crème devant, bleu clair à droite. Sa place est au fond du puits, en bas à droite de la face de devant.",
       "Amène le coin sur la face grise, juste au-dessus de sa place (en haut devant à droite).",
-      "Regarde où est la couleur du triangle (le vert) : devant, à droite ou en haut. Chaque cas a sa formule, celles des coins blancs.",
+      "Regarde où est la couleur du bas (le vert) : devant, à droite ou en haut. Chaque cas a sa formule, celles des coins blancs.",
     ],
     algs: BEGINNER_STEPS.find((s) => s.title.includes("Coins blancs"))!.algs.map((a): MegaAlg => {
-      const base = { name: a.name.replace("Blanc", "Couleur du triangle"), alg: a.alg.replace(/^y /, "Uv "), story: a.story?.map((l) => l.replace("le cube", "le Megaminx")) };
+      const base = { name: a.name.replace("Blanc", "Couleur du bas"), alg: a.alg.replace(/^y /, "Uv "), story: a.story?.map((l) => l.replace("le cube", "le Megaminx")) };
       const picture = (setup?: string): MegaPicture => ({ top: "D", front: "FR", piece: ["F", "FR", "FL"], setup });
       switch (a.name) {
         case "Blanc devant":
-          return { ...base, when: "Le coin au-dessus de sa place, la couleur du triangle (vert) regarde vers toi.", picture: picture() };
+          return { ...base, when: "Le coin au-dessus de sa place, la couleur du bas (vert) regarde vers toi.", picture: picture() };
         case "Blanc à droite":
           return { ...base, when: "Le coin au-dessus de sa place, le vert regarde vers la droite. On tourne tout le Megaminx d'un cran : le vert regarde vers toi, le coin est au-dessus de sa place à gauche.", picture: picture() };
         case "Blanc en haut":
@@ -265,7 +265,7 @@ export const MEGA_STEPS: MegaStep[] = [
           return {
             ...base,
             name: "Coin coincé",
-            when: "Un coin est dans la place d'une pointe mais n'est pas le bon, ou mal tourné : mets cette place en bas à droite (même tenue) et fais-le sortir. Il est alors sur la face grise : on revient à un cas connu.",
+            when: "Un coin est au fond d'un puits mais n'est pas le bon, ou mal tourné : mets cette place en bas à droite (même tenue) et fais-le sortir. Il est alors sur la face grise : on revient à un cas connu.",
             picture: picture("R U R' U' R U R'"),
           };
       }
