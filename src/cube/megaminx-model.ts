@@ -121,6 +121,57 @@ export const invertMega = (alg: string): string =>
     .map((t) => (t.endsWith("'") ? t.slice(0, -1) : `${t}'`))
     .join(" ");
 
+/** Face (couleur d'origine) du centre qui est à la position `pos`. */
+export const centerAt = (state: MegaState, pos: MegaFace): MegaFace => STICKERS[state[STICKERS.findIndex((s) => s.face === pos && s.near.length === 0)]].face;
+
+let rotationList: string[] | null = null;
+/** Les 60 rotations du Megaminx entier, en formules (Uv, Fv, Rv). */
+export function rotations(): string[] {
+  if (rotationList) return rotationList;
+  const seen = new Map<string, string>([[solvedState().join(), ""]]);
+  let frontier = [""];
+  while (frontier.length) {
+    const next: string[] = [];
+    for (const a of frontier)
+      for (const g of ["Uv", "Fv", "Rv"]) {
+        const b = `${a} ${g}`.trim();
+        const k = applyMega(solvedState(), b).join();
+        if (!seen.has(k)) {
+          seen.set(k, b);
+          next.push(b);
+        }
+      }
+    frontier = next;
+  }
+  return (rotationList = [...seen.values()]);
+}
+
+/** Rotation (depuis le modèle) qui met la face `top` en haut et `front` devant. */
+export function frameFor(top: MegaFace, front: MegaFace): string {
+  const r = rotations().find((a) => {
+    const st = applyMega(solvedState(), a);
+    return centerAt(st, "U") === top && centerAt(st, "F") === front;
+  });
+  if (r === undefined) throw new Error(`Pas de tenue ${top} en haut, ${front} devant`);
+  return r;
+}
+
+/** Rotation d'ensemble que fait une formule (Uv… non compensés), en formule ; "" si aucune. */
+export function netRotation(alg: string): string {
+  const st = applyMega(solvedState(), alg);
+  const same = (r: string) => {
+    const q = applyMega(solvedState(), r);
+    return MEGA_FACES.every((f) => centerAt(q, f) === centerAt(st, f));
+  };
+  return rotations().find(same)!;
+}
+
+/**
+ * État juste avant une formule : Megaminx tenu selon `frame` au départ, et résolu une fois la
+ * formule jouée (dans la tenue où la formule le laisse, si elle tourne tout le Megaminx).
+ */
+export const beforeState = (frame: string, alg: string): MegaState => applyMega(solvedState(), `${frame} ${netRotation(alg)} ${invertMega(alg)}`);
+
 // --- Dessin -----------------------------------------------------------------------------
 
 /** Profondeur des coupes (sur une face, les tranches des voisines) ; règle l'aspect seulement. */
@@ -174,6 +225,9 @@ export const FRONT_VIEW: View = { toward: add(NORMAL.F, scale(NORMAL.U, 0.55)), 
 
 /** Vue de dessous (tenue de l'enfant : blanc en bas), le devant en haut de l'image : toute la face blanche et sa couronne. */
 export const BELOW_VIEW: View = { toward: add(NORMAL.D, scale(NORMAL.F, 0.4)), up: NORMAL.U };
+
+/** Vue de dessus, le devant légèrement visible : la face du haut de près (face grise). */
+export const TOP_VIEW: View = { toward: add(NORMAL.U, scale(NORMAL.F, 0.45)), up: NORMAL.U };
 
 export interface DrawnSticker {
   points: [number, number][];

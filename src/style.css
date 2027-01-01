@@ -708,11 +708,9 @@ button.pll-run-tile { flex: none; cursor: pointer; }
 
 /* Page Megaminx (onglet Algos) */
 .mega-rule p { margin: 6px 0 0; }
-.mega-picture { margin: 8px 0; }
-.mega-parts { flex-wrap: wrap; margin-bottom: 6px; }
-.mega-parts button { padding: 6px 10px; }
-.mega-player twisty-player { width: 100%; max-width: 300px; height: 260px; }
 .mega-text { margin: 6px 0; padding-left: 18px; font-size: 0.9rem; }
 .mega-text li { margin-bottom: 4px; }
 .mega-goal { margin: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .mega-goal figcaption { text-align: center; }
+.mega-alg-picture { margin: 0; flex: none; width: 120px; }
+.mega-alg-picture figcaption { text-align: center; line-height: 1.25; margin-top: 2px; }

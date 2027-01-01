@@ -9,10 +9,7 @@ import {
   MEGA_FACES,
   MEGA_STEPS,
   PLAYER_ROTATION,
-  RING_WHITE,
   describeMegaMove,
-  isWell,
-  megaMask,
   pieceFaces,
   piecesBefore,
   type MegaFace,
@@ -83,17 +80,9 @@ describe("Megaminx : modèle et couleurs", () => {
     expect(faces.CORNERS).toHaveLength(20);
     const all = MEGA_STEPS.flatMap((s) => s.parts.map((p) => p.pieces));
     for (const o of ORBITS) faces[o].forEach((f, i) => expect(all.filter((t) => t(f, o)).length, `${o} ${i} ${f}`).toBe(1));
-    // Étoile 5, coins 5, couronne 5, côtés des triangles 10, pointes 5, puits 5, arêtes du haut 5, face grise 10.
+    // Étoile 5, coins 5, couronne 5, V (puits + côtés des triangles) 15, pointes 5, arêtes du haut 5, face grise 10.
     const sizes = MEGA_STEPS.map((s) => s.parts.reduce((n, p) => n + ORBITS.reduce((m, o) => m + faces[o].filter((f) => p.pieces(f, o)).length, 0), 0));
-    expect(sizes).toEqual([5, 5, 5, 10, 5, 5, 5, 10]);
-  });
-
-  it("masque 3D : en couleur / atténué / grisé", () => {
-    const mask = megaMask(faces, piecesBefore(1), MEGA_STEPS[1].parts[0].pieces);
-    const corners = /CORNERS:([^,]+)/.exec(mask)![1];
-    expect(corners.split("").filter((c) => c === "-")).toHaveLength(5);
-    const edges = /EDGES:([^,]+)/.exec(mask)![1];
-    expect(edges.split("").filter((c) => c === "D")).toHaveLength(5);
+    expect(sizes).toEqual([5, 5, 5, 15, 5, 5, 10]);
   });
 });
 
@@ -118,7 +107,10 @@ function rotations(): string[] {
   return [...seen.values()];
 }
 
-describe("Megaminx : règle du haut (étapes 2 à 5 et 7)", () => {
+// Vérification faible (le geste bouge la pièce sans rien casser, mais rien ne dit qu'il la pose
+// depuis le haut) : les vraies vérifications des dessins et des règles sont dans
+// megaminx-model.test.ts (étape 4 comprise, qui a ses propres formules).
+describe("Megaminx : règle du haut (étapes 2, 3, 5 et 6)", () => {
   // Gestes du 3x3 de l'enfant (place à remplir : arête F-R pour le Belge, coin F-R-FR pour les coins).
   const CORNER_GESTURES = ["U R U' R'", "U' L' U L", "R U' R'", "R U R'"];
   const BELGE = ["U R U' R' U' F' U F", "U' L' U L U F U' F'"];
@@ -133,7 +125,7 @@ describe("Megaminx : règle du haut (étapes 2 à 5 et 7)", () => {
         return { kind, top, moved: changed(p, solved) };
       }),
     );
-    const steps = [1, 2, 3, 4, 6];
+    const steps = [1, 2, 4, 5];
     for (const s of steps) {
       MEGA_STEPS[s].parts.forEach((part, j) => {
         // Arêtes d'abord, puis les coins (triangles : les deux arêtes puis le coin).
@@ -153,26 +145,6 @@ describe("Megaminx : règle du haut (étapes 2 à 5 et 7)", () => {
       });
     }
   });
-
-  it("l'ordre face par face bloquerait : les arêtes de la dernière face autour du blanc n'ont pas de geste simple", () => {
-    // Raison du choix triangles puis puits (vérifiée ici pour mémoire) : rien à tester de plus.
-    expect(RING_WHITE.at(-1)).toBe("L");
-  });
-});
-
-describe("Megaminx : les puits (étape 6)", () => {
-  it("les deux gestes remplissent le puits de devant sans rien casser", () => {
-    const step = MEGA_STEPS[5];
-    const done = piecesBefore(5);
-    // Puits de devant dans la tenue de l'enfant : coin vert-rouge-crème.
-    const front = faces.CORNERS.findIndex((f) => ["F", "R", "FR"].every((x) => f.includes(x as MegaFace)));
-    for (const a of step.algs) {
-      const moved = changed(held.applyAlg(a.alg), held);
-      expect(moved.some((m) => m.orbit === "CORNERS" && m.piece === front), a.name).toBe(true);
-      const otherWells: PieceTest = (f, o) => isWell(f, o) && !(o === "CORNERS" && ["F", "R", "FR"].every((x) => f.includes(x as MegaFace)));
-      for (const m of moved) expect(pieceOk([...done, otherWells], m.orbit, m.piece), `${a.name} casse ${faces[m.orbit][m.piece]}`).toBe(false);
-    }
-  });
 });
 
 // --- Face grise (étape 7) : formules et règles sur tous les cas -------------------------
@@ -180,8 +152,8 @@ describe("Megaminx : les puits (étape 6)", () => {
 /** Positions (dans la tenue) des arêtes et coins du haut, nommées par faces de position. */
 const posIndex = (o: Orbit, want: MegaFace[]) => faces[o].findIndex((f) => f.length === want.length && want.every((x) => f.includes(x)));
 
-describe("Megaminx : face grise (étape 8)", () => {
-  const LL = () => MEGA_STEPS[7].algs;
+describe("Megaminx : face grise (étape 7)", () => {
+  const LL = () => MEGA_STEPS[6].algs;
   const alg = (name: string) => LL().find((a) => a.name.startsWith(name))!.alg;
   const E = () => ({ F: posIndex("EDGES", ["U", "F"]), R: posIndex("EDGES", ["U", "R"]), BR: posIndex("EDGES", ["U", "BR"]), BL: posIndex("EDGES", ["U", "BL"]), L: posIndex("EDGES", ["U", "L"]) });
   const C = () => ({ FR: posIndex("CORNERS", ["U", "F", "R"]), RBR: posIndex("CORNERS", ["U", "R", "BR"]), BRBL: posIndex("CORNERS", ["U", "BR", "BL"]), BLL: posIndex("CORNERS", ["U", "BL", "L"]), LF: posIndex("CORNERS", ["U", "L", "F"]) });

@@ -26,7 +26,7 @@ export const MEGA_HEX: Record<MegaFace, string> = {
 };
 
 /** Importance d'une pièce (par ses faces) : 2 = celle dont on parle (liseré), 1 = déjà faite (en couleur), 0 = le reste (gris). */
-export type MegaEmphasis = (piece: MegaFace[]) => 0 | 1 | 2;
+export type MegaEmphasis = (piece: MegaFace[], color: MegaFace) => 0 | 1 | 2;
 
 export function megaSvg(state: MegaState, view: View, emphasis: MegaEmphasis, size = 110): SVGSVGElement {
   const stickers = drawState(state, view);
@@ -38,7 +38,7 @@ export function megaSvg(state: MegaState, view: View, emphasis: MegaEmphasis, si
   const svg = document.createElementNS(NS, "svg");
   for (const [k, v] of Object.entries({ viewBox: `${x0} ${y0} ${w} ${hgt}`, width: size, height: (size * hgt) / w, class: "case-svg mega-svg" })) svg.setAttribute(k, String(v));
   // Les pièces en vif à la fin, pour que leur liseré ne soit pas recouvert.
-  const ranked = stickers.map((s) => ({ s, k: s.center ? -1 : emphasis(s.piece) })).sort((a, b) => (a.k === 2 ? 1 : 0) - (b.k === 2 ? 1 : 0));
+  const ranked = stickers.map((s) => ({ s, k: s.center ? -1 : emphasis(s.piece, s.color) })).sort((a, b) => (a.k === 2 ? 1 : 0) - (b.k === 2 ? 1 : 0));
   for (const { s, k } of ranked) {
     const poly = document.createElementNS(NS, "polygon");
     const attrs: Record<string, string | number> = {
